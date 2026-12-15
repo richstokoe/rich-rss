@@ -1,0 +1,14 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- 
+    Housekeeping: Retain only the last 30 test result files in TestResults/.
+    Runs after each test execution to prevent disk space accumulation.
+    Uses bash script for cross-platform compatibility.
+  -->
+  <Target Name="CleanupOldTestReports" AfterTargets="VSTest">
+    <Exec Command="./cleanup-reports.sh $(TestResultsDir)" 
+          ContinueOnError="WarnAndContinue"
+          Condition="Exists('./cleanup-reports.sh')" />
+    
+    <Message Importance="high" Text="Test report housekeeping completed." />
+  </Target>
+</Project>
