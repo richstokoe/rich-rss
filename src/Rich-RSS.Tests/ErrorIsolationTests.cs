@@ -5,42 +5,11 @@ using Xunit;
 namespace Rich_RSS.Tests;
 
 /// <summary>
-/// Tests for per-feed error isolation (AC #4).
+/// Tests for feed health status tracking (AC #4). Per-feed failure isolation at the
+/// pipeline level is covered in FeedIngestionServiceTests.
 /// </summary>
 public class ErrorIsolationTests
 {
-    [Fact]
-    public void OneFailingFeed_DoesNotBlockOthers()
-    {
-        // Arrange
-        var feeds = new List<FeedRegistration>
-        {
-            new FeedRegistration { Url = "https://good-feed.com/rss", TenantId = "t1" },
-            new FeedRegistration { Url = "https://bad-feed.com/rss", TenantId = "t1" },
-            new FeedRegistration { Url = "https://another-good.com/atom", TenantId = "t1" }
-        };
-
-        var orchestrator = new FeedOrchestrator();
-
-        // Act — simulate one feed failing
-        var results = orchestrator.ProcessFeeds(feeds, (feed) =>
-        {
-            if (feed.Url.Contains("bad-feed"))
-                throw new HttpRequestException("Connection refused");
-            
-            return Task.FromResult(new FetchResult { IsSuccess = true, Articles = new List<Article>() });
-        });
-
-        // Assert — good feeds succeed, bad feed is recorded as failed
-        results.Should().HaveCount(3);
-        
-        var goodResults = results.Where(r => r.IsSuccess).ToList();
-        goodResults.Should().HaveCount(2);
-        
-        var failedResult = results.First(r => !r.IsSuccess);
-        failedResult.ErrorMessage.Should().Contain("Connection refused");
-    }
-
     [Fact]
     public void FailedFeed_RecordsStatusAndError()
     {
@@ -65,7 +34,7 @@ public class ErrorIsolationTests
         // Arrange
         var feed = new FeedRegistration { Url = "https://example.com/rss", TenantId = "t1" };
         var statusTracker = new FeedStatusTracker();
-        
+
         statusTracker.RecordFailure(feed, "Temporary error");
 
         // Act
