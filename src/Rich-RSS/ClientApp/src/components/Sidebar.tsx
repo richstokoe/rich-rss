@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { MessageSquare, Bot, Plus, Trash2 } from "lucide-react";
+import { MessageSquare, Bot, Rss, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -81,6 +81,20 @@ export function Sidebar({
         >
           <Bot className="size-4" />
           Agents
+        </NavLink>
+        <NavLink
+          to="/feeds"
+          className={({ isActive }) =>
+            cn(
+              "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium",
+              isActive
+                ? "bg-accent text-accent-foreground"
+                : "hover:bg-accent/50",
+            )
+          }
+        >
+          <Rss className="size-4" />
+          Feeds
         </NavLink>
       </nav>
 

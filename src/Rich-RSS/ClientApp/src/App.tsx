@@ -4,6 +4,7 @@ import { useAgentHub } from "@/hooks/useAgentHub";
 import { Sidebar } from "@/components/Sidebar";
 import { Chat } from "@/components/Chat";
 import { AgentsPage } from "@/components/AgentsPage";
+import { FeedsPage } from "@/components/FeedsPage";
 
 export function App() {
   const chat = useChatHub("/hubs/chat");
@@ -43,6 +44,7 @@ export function App() {
               />
             }
           />
+          <Route path="/feeds" element={<FeedsPage />} />
         </Routes>
       </main>
     </div>
