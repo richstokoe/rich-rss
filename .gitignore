@@ -13,3 +13,4 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.dbsrc/Rich-RSS.Tests/TestResults/
+richrss.db
