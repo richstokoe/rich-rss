@@ -260,6 +260,39 @@ public class FeedIngestionServiceTests
         articles.Should().HaveCount(2, "Atom feed should parse to 2 articles");
     }
 
+    [Fact]
+    public async Task RefreshAll_WhenRefreshThrows_CatchesExceptionAndRecordsFailure()
+    {
+        // Arrange
+        var feed1 = new FeedRegistration { Url = "https://good.com/feed.xml" };
+        var feed2 = new FeedRegistration { Url = "https://throws.com/feed.xml" };
+        
+        _feedStore.Add(feed1);
+        _feedStore.Add(feed2);
+        
+        _fetcher.Responses[feed1.Url] = new FetchResult
+        {
+            IsSuccess = true,
+            Content = File.ReadAllText(Path.Combine("Fixtures", "valid-rss2.xml"))
+        };
+
+        // Create a fetcher that throws for feed2
+        var throwingFetcher = new ThrowingFetcher();
+        var serviceWithThrowingFetcher = new FeedIngestionService(throwingFetcher, _feedStore, _articleStore, _statusTracker);
+        
+        // Act - this should catch the exception from RefreshAsync and record failure
+        var outcomes = await serviceWithThrowingFetcher.RefreshAllAsync(FeedRegistration.DefaultTenantId);
+
+        // Assert
+        outcomes.Should().HaveCount(2);
+        
+        var failed = outcomes.First(o => !o.IsSuccess);
+        failed.ErrorMessage.Should().Contain("Simulated exception");
+        
+        var feed2Status = _statusTracker.GetStatus(feed2.Id);
+        feed2Status!.IsHealthy.Should().BeFalse();
+    }
+
     private class FakeFetcher : IFeedFetcher
     {
         public Dictionary<string, FetchResult> Responses { get; } = new();
@@ -274,6 +307,17 @@ public class FeedIngestionServiceTests
                 IsSuccess = false,
                 ErrorMessage = $"No mock response configured for {url}"
             });
+        }
+    }
+
+    /// <summary>
+    /// Test double that throws exceptions to test error handling in RefreshAllAsync.
+    /// </summary>
+    private class ThrowingFetcher : IFeedFetcher
+    {
+        public Task<FetchResult> FetchAsync(string url, CancellationToken cancellationToken = default)
+        {
+            throw new InvalidOperationException("Simulated exception");
         }
     }
 }
