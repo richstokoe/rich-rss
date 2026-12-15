@@ -13,9 +13,9 @@ public class PollingOptions
     public bool Enabled { get; set; } = true;
 
     /// <summary>
-    /// Interval between poll cycles. Default: 30 minutes.
+    /// Interval between poll cycles. Default: 5 minutes.
     /// </summary>
-    public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(30);
+    public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// Delay before the first poll cycle starts after application startup.
