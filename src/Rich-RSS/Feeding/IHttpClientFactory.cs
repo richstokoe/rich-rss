@@ -4,6 +4,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -92,9 +93,7 @@ public class FeedFetcher
 
             // Read response content with size limit (5 MB max)
             const long maxSizeBytes = 5 * 1024 * 1024;
-            using var stream = await response.Content.ReadAsStreamAsync(linkedCts.Token).ConfigureAwait(false);
-            
-            if (stream.Length > maxSizeBytes)
+            if (response.Content.Headers.ContentLength > maxSizeBytes)
             {
                 return new FetchResult
                 {
@@ -103,8 +102,26 @@ public class FeedFetcher
                 };
             }
 
-            using var reader = new StreamReader(stream);
-            var content = await reader.ReadToEndAsync(linkedCts.Token).ConfigureAwait(false);
+            using var stream = await response.Content.ReadAsStreamAsync(linkedCts.Token).ConfigureAwait(false);
+            var buffer = new byte[maxSizeBytes + 1];
+            int bytesRead = 0;
+            while (bytesRead < buffer.Length)
+            {
+                int read = await stream.ReadAsync(buffer.AsMemory(bytesRead), linkedCts.Token).ConfigureAwait(false);
+                if (read == 0) break;
+                bytesRead += read;
+            }
+
+            if (bytesRead > maxSizeBytes)
+            {
+                return new FetchResult
+                {
+                    IsSuccess = false,
+                    ErrorMessage = $"Response exceeds size limit of {maxSizeBytes / 1024 / 1024} MB"
+                };
+            }
+
+            var content = Encoding.UTF8.GetString(buffer, 0, bytesRead);
 
             // Cache ETag and Last-Modified headers for future conditional requests
             if (response.Headers.ETag != null)
