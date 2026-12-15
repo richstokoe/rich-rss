@@ -70,6 +70,25 @@ public class FeedIngestionServiceTests
     }
 
     [Fact]
+    public async Task Register_FetchFailure_ReturnsError()
+    {
+        // Arrange - Configure fetcher to fail for this URL
+        var url = "https://example.com/feed.xml";
+        _fetcher.Responses[url] = new FetchResult
+        {
+            IsSuccess = false,
+            ErrorMessage = "Connection refused"
+        };
+
+        // Act
+        var result = await _service.RegisterAsync(url);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("Connection refused");
+    }
+
+    [Fact]
     public async Task Register_HtmlPage_IsRejectedAsNotAFeed()
     {
         // Arrange
