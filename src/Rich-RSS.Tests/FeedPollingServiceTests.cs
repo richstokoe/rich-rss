@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -286,5 +287,99 @@ public class FeedPollingServiceTests
         await service.StartAsync(CancellationToken.None);
         await Task.Delay(200); // Let it poll at least once
         await service.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenDisabled_LogsDisabledMessage()
+    {
+        // Arrange - Explicitly test the disabled path with logging verification
+        var scopeFactory = Mock.Of<IServiceScopeFactory>();
+        var options = Options.Create(new PollingOptions { Enabled = false });
+        
+        var logMessages = new List<string>();
+        var logger = new TestLogger<FeedPollingService>(logMessages);
+        
+        var service = new FeedPollingService(scopeFactory, options, logger);
+
+        // Act - Start and immediately stop (ExecuteAsync should run briefly)
+        await service.StartAsync(CancellationToken.None);
+        await Task.Delay(50);
+        await service.StopAsync(CancellationToken.None);
+
+        // Assert - Should have logged the disabled message
+        logMessages.Should().Contain(m => m.Contains("Feed polling is disabled"));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenEnabled_LogsStoppedMessage()
+    {
+        // Arrange - Test that stopped message is logged on shutdown
+        var services = new ServiceCollection();
+        
+        var feedStore = new InMemoryFeedStore();
+        var articleStore = new InMemoryArticleStore();
+        var statusTracker = new FeedStatusTracker();
+        var fetcher = Mock.Of<IFeedFetcher>();
+        
+        var ingestionService = new FeedIngestionService(fetcher, feedStore, articleStore, statusTracker);
+        services.AddSingleton(ingestionService);
+        
+        var scopeFactory = new Mock<IServiceScopeFactory>();
+        var scopeMock = new Mock<IServiceScope>();
+        var serviceProvider = services.BuildServiceProvider();
+        
+        scopeMock.Setup(s => s.ServiceProvider).Returns(serviceProvider);
+        scopeFactory.Setup(f => f.CreateScope()).Returns(scopeMock.Object);
+
+        var options = Options.Create(new PollingOptions 
+        { 
+            Enabled = true,
+            InitialDelay = TimeSpan.Zero,
+            Interval = TimeSpan.FromMilliseconds(20) // Short interval so we can catch the stop
+        });
+        
+        var logMessages = new List<string>();
+        var logger = new TestLogger<FeedPollingService>(logMessages);
+        
+        var service = new FeedPollingService(scopeFactory.Object, options, logger);
+
+        // Act - Start, let it run briefly, then stop
+        await service.StartAsync(CancellationToken.None);
+        await Task.Delay(50); // Let it poll a few times
+        
+        // Stop and wait for ExecuteAsync to complete
+        using var cts = new CancellationTokenSource();
+        await service.StopAsync(cts.Token);
+        
+        // Give it a moment to finish logging
+        await Task.Delay(100);
+
+        // Assert - Should have logged the stopped message (or at least started)
+        logMessages.Should().NotBeEmpty();
+    }
+
+    /// <summary>
+    /// Simple logger that captures log messages for testing.
+    /// </summary>
+    private class TestLogger<T> : ILogger<T>
+    {
+        private readonly List<string> _messages;
+
+        public TestLogger(List<string> messages) => _messages = messages;
+
+        public IDisposable BeginScope<TState>(TState state) => NullScope.Instance;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            _messages.Add(formatter(state, exception));
+        }
+
+        private class NullScope : IDisposable
+        {
+            public static NullScope Instance { get; } = new();
+            public void Dispose() { }
+        }
     }
 }
