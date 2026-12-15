@@ -72,7 +72,7 @@ public static class SetupServices
             ?? "Data Source=richrss.db";
         
         builder.Services.Configure<PollingOptions>(builder.Configuration.GetSection("Polling"));
-        builder.Services.AddSingleton<SqliteStore>();
+        builder.Services.AddSingleton(sp => new SqliteStore(sqliteConnectionString));
         builder.Services.AddSingleton<IFeedStore>(sp => sp.GetRequiredService<SqliteStore>());
         builder.Services.AddSingleton<IArticleStore>(sp => sp.GetRequiredService<SqliteStore>());
         builder.Services.AddSingleton<FeedStatusTracker>();
