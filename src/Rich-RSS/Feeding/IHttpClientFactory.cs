@@ -11,6 +11,14 @@ using System.Threading.Tasks;
 namespace Rich_RSS.Feeding;
 
 /// <summary>
+/// Abstraction for fetching feed content (for testability).
+/// </summary>
+public interface IFeedFetcher
+{
+    Task<FetchResult> FetchAsync(string url, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
 /// Abstraction for creating HTTP clients (for testability).
 /// Named differently from System.Net.Http.IHttpClientFactory to avoid ambiguity.
 /// </summary>
@@ -22,7 +30,7 @@ public interface IFetcherHttpClientFactory
 /// <summary>
 /// Fetches and caches feed content with conditional requests.
 /// </summary>
-public class FeedFetcher
+public class FeedFetcher : IFeedFetcher
 {
     private readonly IFetcherHttpClientFactory _factory;
 

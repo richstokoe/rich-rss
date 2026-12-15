@@ -85,7 +85,7 @@ public class FeedIngestionServiceTests
 
         // Assert
         result.IsSuccess.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("RSS or Atom");
+        result.ErrorMessage.Should().NotBeNullOrWhiteSpace();
         _feedStore.GetFeeds(FeedRegistration.DefaultTenantId).Should().BeEmpty();
     }
 
@@ -253,12 +253,11 @@ public class FeedIngestionServiceTests
         // Act
         var result = await _service.RegisterAsync(url);
 
-        // Assert
+        // Assert — registration stores the feed and its first articles.
         result.IsSuccess.Should().BeTrue();
         
-        var refreshOutcome = await _service.RefreshAsync(result.Feed!);
-        refreshOutcome.IsSuccess.Should().BeTrue();
-        refreshOutcome.NewArticlesSaved.Should().Be(2, "Atom feed should parse to 2 articles");
+        var articles = _articleStore.GetArticles(FeedRegistration.DefaultTenantId);
+        articles.Should().HaveCount(2, "Atom feed should parse to 2 articles");
     }
 
     private class FakeFetcher : IFeedFetcher

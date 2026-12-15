@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Rich_RSS.Agents;
 using Rich_RSS.Chats;
+using Rich_RSS.Feeding;
 using Rich_RSS.SlashCommands;
 using Microsoft.Extensions.AI;
 using OpenAI;
@@ -63,6 +64,16 @@ public static class SetupServices
         // when you outgrow the in-memory defaults.
         builder.Services.AddSingleton<IChatRepository, InMemoryChatRepository>();
         builder.Services.AddSingleton<IAgentTaskRepository, InMemoryAgentTaskRepository>();
+
+        // RSS ingestion pipeline — swap the in-memory stores for database-backed
+        // implementations when you outgrow them.
+        builder.Services.AddSingleton<IFeedStore, InMemoryFeedStore>();
+        builder.Services.AddSingleton<IArticleStore, InMemoryArticleStore>();
+        builder.Services.AddSingleton<FeedStatusTracker>();
+        builder.Services.AddHttpClient();
+        builder.Services.AddSingleton<IFetcherHttpClientFactory>(sp => new DefaultFetcherHttpClientFactory(sp.GetRequiredService<IHttpClientFactory>()));
+        builder.Services.AddSingleton<IFeedFetcher, FeedFetcher>();
+        builder.Services.AddSingleton<FeedIngestionService>();
 
         builder.Services.AddSingleton<WebAgentFactory>();
         builder.Services.AddSingleton<AgentTaskRunner>();
