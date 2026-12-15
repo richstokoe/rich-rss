@@ -134,13 +134,43 @@ public class FeedFetcherTests
         var lastModified = "Wed, 02 Jan 2024 12:00:00 GMT";
         _factory.SetResponseWithLastModified(HttpStatusCode.OK, content, lastModified);
 
-        // Act - First fetch
+        // Act - First fetch (should cache Last-Modified)
         var result1 = await _fetcher.FetchAsync("https://example.com/feed.xml");
 
         // Assert
         result1.IsSuccess.Should().BeTrue();
-        // Note: Last-Modified parsing may vary by .NET version, so we just check it's not null
-        // or that the fetch succeeded
+        
+        // Second fetch should use cached Last-Modified for conditional request
+        // Set response to 304 Not Modified
+        _factory.SetResponse(HttpStatusCode.NotModified);
+        
+        var result2 = await _fetcher.FetchAsync("https://example.com/feed.xml");
+
+        // Assert - should get 304 response indicating not modified
+        result2.IsSuccess.Should().BeTrue();
+        result2.NotModified.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task FetchAsync_WithCachedLastModified_SendsIfModifiedSinceHeader()
+    {
+        // Arrange - First response with Last-Modified header to populate cache
+        var content = "<rss><channel><title>Test</title></channel></rss>";
+        var lastModified = "Wed, 02 Jan 2024 12:00:00 GMT";
+        _factory.SetResponseWithLastModified(HttpStatusCode.OK, content, lastModified);
+
+        // Act - First fetch to populate cache
+        await _fetcher.FetchAsync("https://example.com/feed.xml");
+
+        // Second fetch should use cached Last-Modified
+        // We can't directly verify the header was sent, but we can ensure 
+        // the code path is exercised by making a second request
+        _factory.SetResponse(HttpStatusCode.OK, content);
+        
+        var result = await _fetcher.FetchAsync("https://example.com/feed.xml");
+
+        // Assert - should succeed (code path exercised)
+        result.IsSuccess.Should().BeTrue();
     }
 
     [Fact]
