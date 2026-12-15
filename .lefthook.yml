@@ -10,6 +10,9 @@ pre-commit:
     dotnet-test:
       # Run all tests independently; skip SPA build to avoid conflicts with dotnet-build.
       run: cd src/Rich-RSS.Tests && dotnet test --nologo --verbosity quiet /p:SkipSpaBuild=true
+    coverage-check:
+      # Enforce minimum test coverage for Feeding namespace; ratchet up when improved.
+      run: ./scripts/check-coverage.sh
     eslint:
       # Explicit cd: lefthook's root_sub_path didn't resolve the config file reliably.
       run: cd src/Rich-RSS/ClientApp && npx eslint . --max-warnings 0
