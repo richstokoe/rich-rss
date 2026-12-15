@@ -259,4 +259,54 @@ public class FeedParserTests
         result.Articles.Should().HaveCount(1);
         result.Articles[0].PublishedAt.Should().BeNull();
     }
+
+    [Fact]
+    public void Rss2Parser_MissingVersionAttribute_ReturnsFailure()
+    {
+        // Arrange - RSS feed without version attribute
+        var parser = new Rss2FeedParser();
+        var xml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<rss>
+  <channel>
+    <title>Test Feed</title>
+    <item>
+      <title>Test Item</title>
+      <link>https://example.com/item</link>
+    </item>
+  </channel>
+</rss>";
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("RSS version attribute missing");
+    }
+
+    [Fact]
+    public void Rss2Parser_NonRfc822Date_UsesFallbackParsing()
+    {
+        // Arrange - RSS feed with non-RFC822 date format (ISO 8601)
+        var parser = new Rss2FeedParser();
+        var xml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<rss version=""2.0"">
+  <channel>
+    <title>Test Feed</title>
+    <item>
+      <title>ISO Date Item</title>
+      <link>https://example.com/item</link>
+      <pubDate>2024-01-02T12:00:00Z</pubDate>
+    </item>
+  </channel>
+</rss>";
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Articles.Should().HaveCount(1);
+        result.Articles[0].PublishedAt.Should().NotBeNull();
+    }
 }
