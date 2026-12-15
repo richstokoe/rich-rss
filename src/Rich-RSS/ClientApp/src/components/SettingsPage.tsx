@@ -20,10 +20,6 @@ export function SettingsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadFeeds();
-  }, []);
-
   const loadFeeds = async () => {
     try {
       const response = await fetch("/api/feeds");
@@ -34,6 +30,10 @@ export function SettingsPage() {
       setError(err instanceof Error ? err.message : "Unknown error");
     }
   };
+
+  useEffect(() => {
+    loadFeeds();
+  }, []);
 
   const handleAddFeed = async () => {
     if (!newFeedUrl.trim()) return;
@@ -64,7 +64,9 @@ export function SettingsPage() {
 
   const handleDeleteFeed = async (feedId: string) => {
     try {
-      const response = await fetch(`/api/feeds/${feedId}`, { method: "DELETE" });
+      const response = await fetch(`/api/feeds/${feedId}`, {
+        method: "DELETE",
+      });
       if (!response.ok) throw new Error("Failed to delete feed");
       await loadFeeds();
     } catch (err) {
@@ -75,7 +77,9 @@ export function SettingsPage() {
   const handleRefreshFeed = async (feedId: string) => {
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/feeds/${feedId}/refresh`, { method: "POST" });
+      const response = await fetch(`/api/feeds/${feedId}/refresh`, {
+        method: "POST",
+      });
       if (!response.ok) throw new Error("Failed to refresh feed");
       await loadFeeds();
     } catch (err) {
@@ -89,7 +93,9 @@ export function SettingsPage() {
     <div className="flex h-screen flex-col">
       <div className="border-b p-4">
         <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-sm text-muted-foreground">Manage your RSS/Atom feeds</p>
+        <p className="text-sm text-muted-foreground">
+          Manage your RSS/Atom feeds
+        </p>
       </div>
 
       <ScrollArea className="flex-1">
@@ -108,7 +114,10 @@ export function SettingsPage() {
                 onKeyDown={(e) => e.key === "Enter" && handleAddFeed()}
                 disabled={isLoading}
               />
-              <Button onClick={handleAddFeed} disabled={isLoading || !newFeedUrl.trim()}>
+              <Button
+                onClick={handleAddFeed}
+                disabled={isLoading || !newFeedUrl.trim()}
+              >
                 <Plus className="size-4" />
                 Add Feed
               </Button>
@@ -120,28 +129,36 @@ export function SettingsPage() {
           <div>
             <h2 className="text-xl font-semibold mb-3">Your Feeds</h2>
             {feeds.length === 0 ? (
-              <p className="text-muted-foreground">No feeds yet. Add one above to get started.</p>
+              <p className="text-muted-foreground">
+                No feeds yet. Add one above to get started.
+              </p>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {feeds.map((feed) => (
                   <div key={feed.id} className="rounded-lg border p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-sm truncate">{feed.url}</h4>
+                        <h4 className="font-medium text-sm truncate">
+                          {feed.url}
+                        </h4>
                         <p className="text-xs text-muted-foreground">
                           Added {new Date(feed.createdAt).toLocaleDateString()}
                         </p>
                       </div>
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
-                          feed.isHealthy ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+                          feed.isHealthy
+                            ? "bg-green-100 text-green-800"
+                            : "bg-red-100 text-red-800"
                         }`}
                       >
                         {feed.isHealthy ? "Healthy" : "Error"}
                       </span>
                     </div>
                     {!feed.isHealthy && feed.lastError && (
-                      <p className="text-xs text-destructive mb-2">{feed.lastError}</p>
+                      <p className="text-xs text-destructive mb-2">
+                        {feed.lastError}
+                      </p>
                     )}
                     <div className="flex gap-2">
                       <Button

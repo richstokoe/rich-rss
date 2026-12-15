@@ -19,7 +19,9 @@ export function Sidebar() {
           className={({ isActive }) =>
             cn(
               "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium",
-              isActive ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
+              isActive
+                ? "bg-accent text-accent-foreground"
+                : "hover:bg-accent/50",
             )
           }
         >
@@ -31,7 +33,9 @@ export function Sidebar() {
           className={({ isActive }) =>
             cn(
               "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium",
-              isActive ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
+              isActive
+                ? "bg-accent text-accent-foreground"
+                : "hover:bg-accent/50",
             )
           }
         >

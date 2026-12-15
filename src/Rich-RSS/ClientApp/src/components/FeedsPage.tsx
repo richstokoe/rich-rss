@@ -19,10 +19,6 @@ export function FeedsPage() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadArticles();
-  }, []);
-
   const loadArticles = async () => {
     try {
       const response = await fetch("/api/articles");
@@ -34,12 +30,17 @@ export function FeedsPage() {
     }
   };
 
+  useEffect(() => {
+    loadArticles();
+  }, []);
+
   return (
     <div className="flex h-screen flex-col">
       <div className="border-b p-4">
         <h1 className="text-2xl font-bold">Feeds</h1>
         <p className="text-sm text-muted-foreground">
-          {articles.length} article{articles.length === 1 ? "" : "s"} from your feeds
+          {articles.length} article{articles.length === 1 ? "" : "s"} from your
+          feeds
         </p>
       </div>
 
@@ -78,10 +79,13 @@ export function FeedsPage() {
                     </a>
                     <p className="text-sm text-muted-foreground mt-1">
                       {article.author && `${article.author} · `}
-                      {article.publishedAt && new Date(article.publishedAt).toLocaleString()}
+                      {article.publishedAt &&
+                        new Date(article.publishedAt).toLocaleString()}
                     </p>
                     {article.summary && (
-                      <p className="text-sm mt-2 line-clamp-3">{article.summary}</p>
+                      <p className="text-sm mt-2 line-clamp-3">
+                        {article.summary}
+                      </p>
                     )}
                   </div>
                 </div>
