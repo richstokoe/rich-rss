@@ -44,7 +44,7 @@
   </Target>
 
   <!-- Build the React app as part of dotnet build -->
-  <Target Name="DebugBuildSpa" BeforeTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+  <Target Name="DebugBuildSpa" BeforeTargets="Build" Condition="'$(Configuration)' == 'Debug' And '$(SkipSpaBuild)' != 'true'">
     <Exec Command="npm install" WorkingDirectory="$(SpaRoot)" />
     <Exec Command="npm run build" WorkingDirectory="$(SpaRoot)" />
   </Target>
