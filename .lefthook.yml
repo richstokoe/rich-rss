@@ -1,11 +1,14 @@
-# Pre-commit quality gate: zero errors AND warnings.
+# Pre-commit quality gate: zero errors AND warnings, all tests must pass.
 # SonarQube is intentionally NOT here — it runs as a CI gate (see docs/).
 pre-commit:
-  parallel: true
+  parallel: false # Sequential to avoid file lock conflicts between build and test
   commands:
     dotnet-build:
       # Debug build also compiles the SPA (tsc -b && vite build) via the csproj targets.
       run: dotnet build src/Rich-RSS --nologo -v q
+    dotnet-test:
+      # Run all tests; any failure blocks the commit.
+      run: cd src/Rich-RSS.Tests && dotnet test --nologo --verbosity quiet
     eslint:
       # Explicit cd: lefthook's root_sub_path didn't resolve the config file reliably.
       run: cd src/Rich-RSS/ClientApp && npx eslint . --max-warnings 0
