@@ -1,3 +1,12 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Threading;
+using System.Threading.Tasks;
+
 namespace Rich_RSS.Feeding;
 
 /// <summary>
@@ -24,5 +33,139 @@ public class FeedFetcher
         _factory = factory;
     }
 
-    // TODO: Implement actual fetching with ETag/Last-Modified support
+    /// <summary>
+    /// Fetches a feed URL, using conditional requests (ETag/If-None-Match or Last-Modified/If-Modified-Since) when cached headers are available.
+    /// Returns the raw XML content and metadata about whether the feed was modified.
+    /// </summary>
+    public async Task<FetchResult> FetchAsync(string url, CancellationToken cancellationToken = default)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(Timeout.TotalSeconds));
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, cts.Token);
+
+        try
+        {
+            var client = _factory.CreateClient("feed-fetcher");
+            
+            // Set User-Agent header
+            if (!client.DefaultRequestHeaders.Contains("User-Agent"))
+            {
+                client.DefaultRequestHeaders.Add("User-Agent", UserAgent);
+            }
+
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
+
+            // Add conditional headers if we have cached values
+            if (_cachedEtags.TryGetValue(url, out var etag))
+            {
+                request.Headers.IfNoneMatch.Add(new EntityTagHeaderValue(etag));
+            }
+
+            if (_cachedLastModified.TryGetValue(url, out var lastModified))
+            {
+                request.Headers.IfModifiedSince = DateTime.Parse(lastModified);
+            }
+
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linkedCts.Token).ConfigureAwait(false);
+
+            // Handle 304 Not Modified - feed hasn't changed
+            if (response.StatusCode == HttpStatusCode.NotModified)
+            {
+                return new FetchResult
+                {
+                    IsSuccess = true,
+                    Content = null,
+                    ETag = etag ?? _cachedEtags.GetValueOrDefault(url),
+                    LastModified = lastModified ?? _cachedLastModified.GetValueOrDefault(url),
+                    NotModified = true
+                };
+            }
+
+            // Handle other non-success status codes
+            if (!response.IsSuccessStatusCode)
+            {
+                return new FetchResult
+                {
+                    IsSuccess = false,
+                    ErrorMessage = $"HTTP {(int)response.StatusCode}: {response.ReasonPhrase}"
+                };
+            }
+
+            // Read response content with size limit (5 MB max)
+            const long maxSizeBytes = 5 * 1024 * 1024;
+            using var stream = await response.Content.ReadAsStreamAsync(linkedCts.Token).ConfigureAwait(false);
+            
+            if (stream.Length > maxSizeBytes)
+            {
+                return new FetchResult
+                {
+                    IsSuccess = false,
+                    ErrorMessage = $"Response exceeds size limit of {maxSizeBytes / 1024 / 1024} MB"
+                };
+            }
+
+            using var reader = new StreamReader(stream);
+            var content = await reader.ReadToEndAsync(linkedCts.Token).ConfigureAwait(false);
+
+            // Cache ETag and Last-Modified headers for future conditional requests
+            if (response.Headers.ETag != null)
+            {
+                _cachedEtags[url] = response.Headers.ETag.Tag;
+            }
+
+            // Get Last-Modified header from response headers collection
+            string? lastModifiedStr = null;
+            if (response.Headers.TryGetValues("Last-Modified", out var lastModifiedValues))
+            {
+                foreach (var value in lastModifiedValues)
+                {
+                    if (DateTimeOffset.TryParse(value, out _))
+                    {
+                        lastModifiedStr = value;
+                        break;
+                    }
+                }
+            }
+
+            if (lastModifiedStr != null)
+            {
+                _cachedLastModified[url] = lastModifiedStr;
+            }
+
+            return new FetchResult
+            {
+                IsSuccess = true,
+                Content = content,
+                ETag = response.Headers.ETag?.Tag,
+                LastModified = lastModifiedStr,
+                NotModified = false
+            };
+        }
+        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            return new FetchResult
+            {
+                IsSuccess = false,
+                ErrorMessage = $"Request timed out after {Timeout.TotalSeconds} seconds"
+            };
+        }
+        catch (HttpRequestException ex)
+        {
+            return new FetchResult
+            {
+                IsSuccess = false,
+                ErrorMessage = $"HTTP request failed: {ex.Message}"
+            };
+        }
+        catch (TaskCanceledException)
+        {
+            return new FetchResult
+            {
+                IsSuccess = false,
+                ErrorMessage = "Request was cancelled"
+            };
+        }
+    }
+
+    private readonly Dictionary<string, string> _cachedEtags = new();
+    private readonly Dictionary<string, string> _cachedLastModified = new();
 }
