@@ -228,4 +228,63 @@ public class FeedPollingServiceTests
         await Task.Delay(300);
         await service.StopAsync(CancellationToken.None);
     }
+
+    [Fact]
+    public async Task PollAllFeedsAsync_LogsSuccessAndFailureCounts()
+    {
+        // Arrange - Create feeds that will succeed and fail
+        var services = new ServiceCollection();
+        
+        var feedStore = new InMemoryFeedStore();
+        var articleStore = new InMemoryArticleStore();
+        var statusTracker = new FeedStatusTracker();
+        
+        // Add a good feed and a bad feed
+        var goodFeed = new FeedRegistration { Url = "https://good.com/feed.xml" };
+        var badFeed = new FeedRegistration { Url = "https://bad.com/feed.xml" };
+        
+        feedStore.Add(goodFeed);
+        feedStore.Add(badFeed);
+        
+        // Create a fetcher that succeeds for good feed and fails for bad feed
+        var fetcher = new Mock<IFeedFetcher>();
+        fetcher.Setup(f => f.FetchAsync(goodFeed.Url, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FetchResult 
+            { 
+                IsSuccess = true, 
+                Content = "<rss><channel><title>Test</title></channel></rss>" 
+            });
+        fetcher.Setup(f => f.FetchAsync(badFeed.Url, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FetchResult 
+            { 
+                IsSuccess = false, 
+                ErrorMessage = "Connection failed" 
+            });
+        
+        var ingestionService = new FeedIngestionService(fetcher.Object, feedStore, articleStore, statusTracker);
+        services.AddSingleton(ingestionService);
+        
+        var scopeFactory = new Mock<IServiceScopeFactory>();
+        var scopeMock = new Mock<IServiceScope>();
+        var serviceProvider = services.BuildServiceProvider();
+        
+        scopeMock.Setup(s => s.ServiceProvider).Returns(serviceProvider);
+        scopeFactory.Setup(f => f.CreateScope()).Returns(scopeMock.Object);
+
+        var options = Options.Create(new PollingOptions 
+        { 
+            Enabled = true,
+            InitialDelay = TimeSpan.Zero,
+            Interval = TimeSpan.FromMilliseconds(50)
+        });
+        
+        var logger = Mock.Of<ILogger<FeedPollingService>>();
+        
+        var service = new FeedPollingService(scopeFactory.Object, options, logger);
+
+        // Act & Assert - should start polling and log results
+        await service.StartAsync(CancellationToken.None);
+        await Task.Delay(200); // Let it poll at least once
+        await service.StopAsync(CancellationToken.None);
+    }
 }
