@@ -116,4 +116,147 @@ public class FeedParserTests
         atomResult.IsSuccess.Should().BeTrue();
         rssResult.Articles.Count.Should().Be(atomResult.Articles.Count);
     }
+
+    [Fact]
+    public void AtomParser_InvalidRootElement_ReturnsFailure()
+    {
+        // Arrange - RSS feed instead of Atom
+        var parser = new AtomFeedParser();
+        var xml = File.ReadAllText(Path.Combine(_fixturePath, "valid-rss2.xml"));
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("Not a valid Atom feed");
+    }
+
+    [Fact]
+    public void AtomParser_ParseError_ReturnsFailure()
+    {
+        // Arrange - malformed XML that will cause parse error
+        var parser = new AtomFeedParser();
+        var xml = "<invalid><unclosed>";
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("Parse error");
+    }
+
+    [Fact]
+    public void Rss2Parser_InvalidRootElement_ReturnsFailure()
+    {
+        // Arrange - Atom feed instead of RSS 2.0
+        var parser = new Rss2FeedParser();
+        var xml = File.ReadAllText(Path.Combine(_fixturePath, "valid-atom.xml"));
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Rss2Parser_MissingTitle_ReturnsArticleWithEmptyTitle()
+    {
+        // Arrange - RSS feed with item missing title
+        var parser = new Rss2FeedParser();
+        var xml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<rss version=""2.0"">
+  <channel>
+    <title>Test Feed</title>
+    <item>
+      <link>https://example.com/no-title</link>
+      <description>No title here</description>
+    </item>
+  </channel>
+</rss>";
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Articles.Should().HaveCount(1);
+        result.Articles[0].Title.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Rss2Parser_MissingPubDate_ReturnsArticleWithNullPublishedAt()
+    {
+        // Arrange - RSS feed with item missing pubDate
+        var parser = new Rss2FeedParser();
+        var xml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<rss version=""2.0"">
+  <channel>
+    <title>Test Feed</title>
+    <item>
+      <title>No Date Item</title>
+      <link>https://example.com/no-date</link>
+      <description>No date here</description>
+    </item>
+  </channel>
+</rss>";
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Articles.Should().HaveCount(1);
+        result.Articles[0].PublishedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void AtomParser_MissingOptionalFields_ReturnsArticleWithDefaults()
+    {
+        // Arrange - Atom entry with minimal fields
+        var parser = new AtomFeedParser();
+        var xml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<feed xmlns=""http://www.w3.org/2005/Atom"">
+  <title>Test Feed</title>
+  <entry>
+    <id>tag:example.com,2024:minimal-entry</id>
+  </entry>
+</feed>";
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Articles.Should().HaveCount(1);
+        result.Articles[0].Title.Should().BeEmpty();
+        result.Articles[0].Link.Should().BeEmpty();
+        result.Articles[0].PublishedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void AtomParser_InvalidDate_ReturnsArticleWithNullPublishedAt()
+    {
+        // Arrange - Atom entry with invalid date
+        var parser = new AtomFeedParser();
+        var xml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<feed xmlns=""http://www.w3.org/2005/Atom"">
+  <title>Test Feed</title>
+  <entry>
+    <id>tag:example.com,2024:bad-date</id>
+    <title>Bad Date Entry</title>
+    <published>not-a-date</published>
+  </entry>
+</feed>";
+
+        // Act
+        var result = parser.Parse(xml);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Articles.Should().HaveCount(1);
+        result.Articles[0].PublishedAt.Should().BeNull();
+    }
 }
