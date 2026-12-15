@@ -6,6 +6,7 @@ using Rich_RSS.Chats;
 using Rich_RSS.Feeding;
 using Rich_RSS.SlashCommands;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using OpenAI;
 
@@ -66,11 +67,14 @@ public static class SetupServices
         builder.Services.AddSingleton<IChatRepository, InMemoryChatRepository>();
         builder.Services.AddSingleton<IAgentTaskRepository, InMemoryAgentTaskRepository>();
 
-        // RSS ingestion pipeline — swap the in-memory stores for database-backed
-        // implementations when you outgrow them.
+        // RSS ingestion pipeline — use SQLite for persistence.
+        var sqliteConnectionString = builder.Configuration.GetConnectionString("RichRss") 
+            ?? "Data Source=richrss.db";
+        
         builder.Services.Configure<PollingOptions>(builder.Configuration.GetSection("Polling"));
-        builder.Services.AddSingleton<IFeedStore, InMemoryFeedStore>();
-        builder.Services.AddSingleton<IArticleStore, InMemoryArticleStore>();
+        builder.Services.AddSingleton<SqliteStore>();
+        builder.Services.AddSingleton<IFeedStore>(sp => sp.GetRequiredService<SqliteStore>());
+        builder.Services.AddSingleton<IArticleStore>(sp => sp.GetRequiredService<SqliteStore>());
         builder.Services.AddSingleton<FeedStatusTracker>();
         builder.Services.AddHttpClient();
         builder.Services.AddSingleton<IFetcherHttpClientFactory>(sp => new DefaultFetcherHttpClientFactory(sp.GetRequiredService<IHttpClientFactory>()));
