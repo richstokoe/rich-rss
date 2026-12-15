@@ -30,7 +30,8 @@ public class AtomFeedParser : IFeedParser
                     PublishedAt = ParseDate(entry.Element(AtomNs + "published")?.Value ?? entry.Element(AtomNs + "updated")?.Value),
                     Author = entry.Element(AtomNs + "author")?.Element("name")?.Value,
                     Summary = entry.Element(AtomNs + "summary")?.Value,
-                    Content = entry.Element(AtomNs + "content")?.Value ?? entry.Element(AtomNs + "summary")?.Value
+                    Content = entry.Element(AtomNs + "content")?.Value ?? entry.Element(AtomNs + "summary")?.Value,
+                    ThumbnailUrl = ExtractThumbnail(entry)
                 };
                 articles.Add(article);
             }
@@ -42,6 +43,35 @@ public class AtomFeedParser : IFeedParser
             return new ParseResult { IsSuccess = false, ErrorMessage = $"Parse error: {ex.Message}" };
         }
     }
+
+    /// <summary>
+    /// Extracts a thumbnail URL from an Atom entry. Checks media:content and
+    /// media:image (RSS Media module), then link rel="enclosure" with an image type.
+    /// </summary>
+    private static string? ExtractThumbnail(XElement entry)
+    {
+        var media = XNamespace.Get("http://search.yahoo.com/mrss/");
+
+        // media:content declared as an image (medium="image" or image/* type)
+        var content = entry.Elements(media + "content").FirstOrDefault(e =>
+            e.Attribute("medium")?.Value == "image" ||
+            IsImageType(e.Attribute("type")?.Value));
+        if (content != null)
+            return content.Attribute("url")?.Value;
+
+        // media:image shorthand
+        var image = entry.Element(media + "image");
+        if (image != null)
+            return image.Attribute("url")?.Value;
+
+        // link rel="enclosure" with an image type
+        var enclosure = entry.Elements(AtomNs + "link").FirstOrDefault(e =>
+            e.Attribute("rel")?.Value == "enclosure" && IsImageType(e.Attribute("type")?.Value));
+        return enclosure?.Attribute("href")?.Value;
+    }
+
+    private static bool IsImageType(string? type) =>
+        !string.IsNullOrEmpty(type) && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
 
     private static DateTime? ParseDate(string? dateStr)
     {

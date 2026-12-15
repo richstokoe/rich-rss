@@ -19,11 +19,11 @@ public class PollingOptionsTests
     }
 
     [Fact]
-    public void Interval_DefaultsTo30Minutes()
+    public void Interval_DefaultsTo5Minutes()
     {
         var options = new PollingOptions();
 
-        options.Interval.Should().Be(TimeSpan.FromMinutes(30));
+        options.Interval.Should().Be(TimeSpan.FromMinutes(5));
     }
 
     [Fact]

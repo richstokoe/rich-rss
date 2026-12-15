@@ -41,7 +41,8 @@ public class Rss2FeedParser : IFeedParser
                     PublishedAt = ParseDate(item.Element("pubDate")?.Value),
                     Author = item.Element("author")?.Value,
                     Summary = item.Element("description")?.Value,
-                    Content = contentEncoded?.Value ?? item.Element("description")?.Value
+                    Content = contentEncoded?.Value ?? item.Element("description")?.Value,
+                    ThumbnailUrl = ExtractThumbnail(item)
                 };
                 articles.Add(article);
             }
@@ -53,6 +54,34 @@ public class Rss2FeedParser : IFeedParser
             return new ParseResult { IsSuccess = false, ErrorMessage = $"Parse error: {ex.Message}" };
         }
     }
+
+    /// <summary>
+    /// Extracts a thumbnail URL from an RSS item. Checks media:content and
+    /// media:image (RSS Media module), then enclosure with an image type.
+    /// </summary>
+    private static string? ExtractThumbnail(XElement item)
+    {
+        var media = XNamespace.Get("http://search.yahoo.com/mrss/");
+
+        // media:content declared as an image (medium="image" or image/* type)
+        var content = item.Elements(media + "content").FirstOrDefault(e =>
+            e.Attribute("medium")?.Value == "image" ||
+            IsImageType(e.Attribute("type")?.Value));
+        if (content != null)
+            return content.Attribute("url")?.Value;
+
+        // media:image shorthand
+        var image = item.Element(media + "image");
+        if (image != null)
+            return image.Attribute("url")?.Value;
+
+        // enclosure with an image type
+        var enclosure = item.Elements("enclosure").FirstOrDefault(e => IsImageType(e.Attribute("type")?.Value));
+        return enclosure?.Attribute("url")?.Value;
+    }
+
+    private static bool IsImageType(string? type) =>
+        !string.IsNullOrEmpty(type) && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
 
     private static DateTime? ParseDate(string? dateStr)
     {

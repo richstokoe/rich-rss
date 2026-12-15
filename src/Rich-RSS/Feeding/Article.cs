@@ -13,6 +13,8 @@ public class Article
     public string? Author { get; set; }
     public string? Summary { get; set; }
     public string? Content { get; set; }
+    /// <summary>URL of a thumbnail image for this article, if the feed provides one.</summary>
+    public string? ThumbnailUrl { get; set; }
     public string TenantId { get; set; } = FeedRegistration.DefaultTenantId;
     public string FeedId { get; set; } = string.Empty;
 }
