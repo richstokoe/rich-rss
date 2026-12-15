@@ -7,6 +7,7 @@ public interface IFeedStore
 {
     void Add(FeedRegistration feed);
     List<FeedRegistration> GetFeeds(string tenantId);
+    bool Remove(string feedId);
 }
 
 /// <summary>
@@ -31,6 +32,16 @@ public class InMemoryFeedStore : IFeedStore
         return _feedsByTenant.TryGetValue(tenantId, out var feeds) 
             ? feeds.ToList() 
             : new List<FeedRegistration>();
+    }
+
+    public bool Remove(string feedId)
+    {
+        foreach (var feeds in _feedsByTenant.Values)
+        {
+            if (feeds.RemoveAll(f => f.Id == feedId) > 0)
+                return true;
+        }
+        return false;
     }
 }
 

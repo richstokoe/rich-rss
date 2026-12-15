@@ -1,3 +1,5 @@
+using Rich_RSS.Endpoints;
+
 namespace Rich_RSS;
 
 public class Program
@@ -9,8 +11,8 @@ public class Program
 
         app.ConfigurePipeline();
 
-        // Add minimal API routes here:
-        // app.MapGet("/me", () => new { FirstName = "Joan", LastName = "Smith" });
+        // Minimal API endpoints for feed management and article retrieval.
+        app.MapFeedEndpoints();
 
         app.Run();
     }
