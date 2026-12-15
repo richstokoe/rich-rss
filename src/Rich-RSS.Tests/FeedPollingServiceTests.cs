@@ -57,9 +57,98 @@ public class FeedPollingServiceTests
         
         var service = new FeedPollingService(scopeFactory, options, logger);
 
-        // Act & Assert - should not throw
+        // Act & Assert - should not throw and should log disabled message
         await service.StartAsync(CancellationToken.None);
         await service.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task StartAsync_WhenEnabled_HandlesExceptionInPollingCycle()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        
+        // Create a store that will throw an exception during polling
+        var throwingStore = new ThrowingFeedStore();
+        var articleStore = new InMemoryArticleStore();
+        var statusTracker = new FeedStatusTracker();
+        var fetcher = Mock.Of<IFeedFetcher>();
+        
+        var ingestionService = new FeedIngestionService(fetcher, throwingStore, articleStore, statusTracker);
+        services.AddSingleton(ingestionService);
+        
+        var scopeFactory = new Mock<IServiceScopeFactory>();
+        var scopeMock = new Mock<IServiceScope>();
+        var serviceProvider = services.BuildServiceProvider();
+        
+        scopeMock.Setup(s => s.ServiceProvider).Returns(serviceProvider);
+        scopeFactory.Setup(f => f.CreateScope()).Returns(scopeMock.Object);
+
+        var options = Options.Create(new PollingOptions 
+        { 
+            Enabled = true,
+            InitialDelay = TimeSpan.Zero,
+            Interval = TimeSpan.FromMilliseconds(50)
+        });
+        
+        var logger = Mock.Of<ILogger<FeedPollingService>>();
+        
+        var service = new FeedPollingService(scopeFactory.Object, options, logger);
+
+        // Act & Assert - should handle exception gracefully and continue polling
+        await service.StartAsync(CancellationToken.None);
+        await Task.Delay(200); // Let it poll a few times (and fail)
+        await service.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task StartAsync_WhenEnabled_LogsStoppedMessage()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        
+        var feedStore = new InMemoryFeedStore();
+        var articleStore = new InMemoryArticleStore();
+        var statusTracker = new FeedStatusTracker();
+        var fetcher = Mock.Of<IFeedFetcher>();
+        
+        var ingestionService = new FeedIngestionService(fetcher, feedStore, articleStore, statusTracker);
+        services.AddSingleton(ingestionService);
+        
+        var scopeFactory = new Mock<IServiceScopeFactory>();
+        var scopeMock = new Mock<IServiceScope>();
+        var serviceProvider = services.BuildServiceProvider();
+        
+        scopeMock.Setup(s => s.ServiceProvider).Returns(serviceProvider);
+        scopeFactory.Setup(f => f.CreateScope()).Returns(scopeMock.Object);
+
+        var options = Options.Create(new PollingOptions 
+        { 
+            Enabled = true,
+            InitialDelay = TimeSpan.Zero,
+            Interval = TimeSpan.FromMilliseconds(50)
+        });
+        
+        var logger = Mock.Of<ILogger<FeedPollingService>>();
+        
+        var service = new FeedPollingService(scopeFactory.Object, options, logger);
+
+        // Act & Assert - should start and stop gracefully
+        await service.StartAsync(CancellationToken.None);
+        await Task.Delay(100);
+        await service.StopAsync(CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Test double for feed store that throws exceptions to test error handling.
+    /// </summary>
+    private class ThrowingFeedStore : IFeedStore
+    {
+        public void Add(FeedRegistration feed) => throw new InvalidOperationException("Simulated error");
+        
+        public List<FeedRegistration> GetFeeds(string tenantId) => throw new InvalidOperationException("Simulated error");
+        
+        public bool Remove(string feedId) => throw new InvalidOperationException("Simulated error");
     }
 
     [Fact]

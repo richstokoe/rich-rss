@@ -33,8 +33,9 @@ if (( $(echo "$ACTUAL < $MIN_COVERAGE" | bc -l) )); then
   exit 1
 fi
 
-# Ratchet up if we exceeded it
-NEW_THRESHOLD=$(python3 -c "import math; print(math.ceil($ACTUAL))")
+# Ratchet up if we exceeded it. Floor, so the new minimum is never above
+# coverage actually achieved (ceil could set a threshold we then fail).
+NEW_THRESHOLD=$(python3 -c "import math; print(math.floor($ACTUAL))")
 if (( $(echo "$NEW_THRESHOLD > $MIN_COVERAGE" | bc -l) )); then
   echo "$NEW_THRESHOLD" > "$THRESHOLD_FILE"
   echo "✅ Coverage improved! New threshold: ${NEW_THRESHOLD}%"
