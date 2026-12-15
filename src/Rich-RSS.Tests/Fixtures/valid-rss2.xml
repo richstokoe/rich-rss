@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Example Blog</title>
+    <link>https://example.com/blog</link>
+    <description>A test RSS feed</description>
+    <item>
+      <title>First Post</title>
+      <link>https://example.com/blog/first-post</link>
+      <guid>unique-id-1</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 GMT</pubDate>
+      <author>author@example.com</author>
+      <description><![CDATA[This is the first post.]]></description>
+    </item>
+    <item>
+      <title>Second Post</title>
+      <link>https://example.com/blog/second-post</link>
+      <guid>unique-id-2</guid>
+      <pubDate>Tue, 02 Jan 2024 12:00:00 GMT</pubDate>
+      <description><![CDATA[This is the second post.]]></description>
+    </item>
+  </channel>
+</rss>

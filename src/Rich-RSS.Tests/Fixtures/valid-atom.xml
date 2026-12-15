@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Blog</title>
+  <link href="https://example.com/blog"/>
+  <id>tag:example.com,2024:blog</id>
+  <updated>2024-01-02T12:00:00Z</updated>
+  <entry>
+    <title>First Post</title>
+    <link href="https://example.com/blog/first-post"/>
+    <id>tag:example.com,2024:first-post</id>
+    <published>2024-01-01T12:00:00Z</published>
+    <author><name>Author Name</name></author>
+    <content type="text">This is the first post.</content>
+  </entry>
+  <entry>
+    <title>Second Post</title>
+    <link href="https://example.com/blog/second-post"/>
+    <id>tag:example.com,2024:second-post</id>
+    <published>2024-01-02T12:00:00Z</published>
+    <content type="text">This is the second post.</content>
+  </entry>
+</feed>
