@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    // Composite projects must emit; redirect the byproduct (vite.config.js/.d.ts)
+    // into node_modules/.cache so it never pollutes the source tree or gets linted/committed.
+    "outDir": "./node_modules/.cache/tsc-node"
+  },
+  "include": ["vite.config.ts"]
+}

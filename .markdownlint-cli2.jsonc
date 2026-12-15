@@ -1,0 +1,9 @@
+{
+  "config": {
+    // Feature docs use long paragraphs; line length is not a quality signal here.
+    "MD013": false,
+    // Allow inline HTML (e.g. badges) in markdown where needed.
+    "MD033": false,
+  },
+  "globs": ["docs/**/*.md"],
+}

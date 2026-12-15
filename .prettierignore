@@ -1,0 +1,5 @@
+node_modules/
+dist/
+package-lock.json
+src/Rich-RSS/wwwroot/lib/**
+src/Rich-RSS/wwwroot/assets/**

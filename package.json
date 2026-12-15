@@ -1,0 +1,9 @@
+{
+  "name": "rich-rss-tooling",
+  "private": true,
+  "description": "Repo-level tooling (formatters/linters) for the Rich-RSS monorepo. The app lives in src/Rich-RSS.",
+  "devDependencies": {
+    "markdownlint-cli2": "^0.18.1",
+    "prettier": "^3.6.2"
+  }
+}

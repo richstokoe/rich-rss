@@ -1,0 +1,15 @@
+# Pre-commit quality gate: zero errors AND warnings.
+# SonarQube is intentionally NOT here — it runs as a CI gate (see docs/).
+pre-commit:
+  parallel: true
+  commands:
+    dotnet-build:
+      # Debug build also compiles the SPA (tsc -b && vite build) via the csproj targets.
+      run: dotnet build src/Rich-RSS --nologo -v q
+    eslint:
+      # Explicit cd: lefthook's root_sub_path didn't resolve the config file reliably.
+      run: cd src/Rich-RSS/ClientApp && npx eslint . --max-warnings 0
+    prettier:
+      run: npx prettier --check .
+    markdownlint:
+      run: npx markdownlint-cli2 "docs/**/*.md"
