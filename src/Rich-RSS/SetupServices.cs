@@ -6,6 +6,7 @@ using Rich_RSS.Chats;
 using Rich_RSS.Feeding;
 using Rich_RSS.SlashCommands;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
 using OpenAI;
 
 namespace Rich_RSS;
@@ -67,6 +68,7 @@ public static class SetupServices
 
         // RSS ingestion pipeline — swap the in-memory stores for database-backed
         // implementations when you outgrow them.
+        builder.Services.Configure<PollingOptions>(builder.Configuration.GetSection("Polling"));
         builder.Services.AddSingleton<IFeedStore, InMemoryFeedStore>();
         builder.Services.AddSingleton<IArticleStore, InMemoryArticleStore>();
         builder.Services.AddSingleton<FeedStatusTracker>();
@@ -74,6 +76,7 @@ public static class SetupServices
         builder.Services.AddSingleton<IFetcherHttpClientFactory>(sp => new DefaultFetcherHttpClientFactory(sp.GetRequiredService<IHttpClientFactory>()));
         builder.Services.AddSingleton<IFeedFetcher, FeedFetcher>();
         builder.Services.AddSingleton<FeedIngestionService>();
+        builder.Services.AddHostedService<FeedPollingService>();
 
         builder.Services.AddSingleton<WebAgentFactory>();
         builder.Services.AddSingleton<AgentTaskRunner>();
