@@ -32,6 +32,16 @@ export function FeedsPage() {
 
   useEffect(() => {
     loadArticles();
+
+    // Auto-refresh articles every 5 minutes to match polling interval
+    const interval = setInterval(
+      () => {
+        loadArticles();
+      },
+      5 * 60 * 1000,
+    ); // 5 minutes
+
+    return () => clearInterval(interval);
   }, []);
 
   return (

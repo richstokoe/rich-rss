@@ -108,6 +108,7 @@ public static class FeedEndpoints
                 author = article.Author,
                 summary = article.Summary,
                 content = article.Content,
+                thumbnailUrl = article.ThumbnailUrl,
                 feedId = article.FeedId,
                 tenantId = article.TenantId
             }).OrderByDescending(a => a.publishedAt).ToList();

@@ -47,6 +47,7 @@ public class SqliteStore : IFeedStore, IArticleStore
                 Author TEXT,
                 Summary TEXT,
                 Content TEXT,
+                ThumbnailUrl TEXT,
                 FeedId TEXT NOT NULL,
                 TenantId TEXT NOT NULL,
                 FOREIGN KEY (FeedId) REFERENCES Feeds(Id) ON DELETE CASCADE
@@ -55,6 +56,36 @@ public class SqliteStore : IFeedStore, IArticleStore
         using var cmdArticles = connection.CreateCommand();
         cmdArticles.CommandText = createArticlesTable;
         cmdArticles.ExecuteNonQuery();
+
+        // Migration: Add ThumbnailUrl column if it doesn't exist (for existing databases)
+        try
+        {
+            var checkColumn = @"SELECT 1 FROM sqlite_master WHERE type='table' AND name='Articles';";
+            using var cmdCheck = connection.CreateCommand();
+            cmdCheck.CommandText = checkColumn;
+            var hasTable = cmdCheck.ExecuteScalar() != null;
+            
+            if (hasTable)
+            {
+                var columnExists = @"SELECT 1 FROM pragma_table_info('Articles') WHERE name='ThumbnailUrl';";
+                using var cmdColumn = connection.CreateCommand();
+                cmdColumn.CommandText = columnExists;
+                var hasColumn = cmdColumn.ExecuteScalar() != null;
+                
+                if (!hasColumn)
+                {
+                    var alterTable = @"ALTER TABLE Articles ADD COLUMN ThumbnailUrl TEXT;";
+                    using var cmdAlter = connection.CreateCommand();
+                    cmdAlter.CommandText = alterTable;
+                    cmdAlter.ExecuteNonQuery();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            // Log migration error but don't fail initialization
+            System.Diagnostics.Debug.WriteLine($"Migration warning: {ex.Message}");
+        }
 
         // Indexes for common queries
         var createFeedsIndex = @"
@@ -158,8 +189,8 @@ public class SqliteStore : IFeedStore, IArticleStore
 
         var command = connection.CreateCommand();
         command.CommandText = @"
-            INSERT INTO Articles (Id, GUID, Title, Link, PublishedAt, Author, Summary, Content, FeedId, TenantId)
-            VALUES ($id, $guid, $title, $link, $publishedAt, $author, $summary, $content, $feedId, $tenantId);";
+            INSERT INTO Articles (Id, GUID, Title, Link, PublishedAt, Author, Summary, Content, ThumbnailUrl, FeedId, TenantId)
+            VALUES ($id, $guid, $title, $link, $publishedAt, $author, $summary, $content, $thumbnailUrl, $feedId, $tenantId);";
 
         command.Parameters.AddWithValue("$id", article.Id);
         command.Parameters.AddWithValue("$guid", (object?)article.GUID ?? DBNull.Value);
@@ -169,6 +200,7 @@ public class SqliteStore : IFeedStore, IArticleStore
         command.Parameters.AddWithValue("$author", (object?)article.Author ?? DBNull.Value);
         command.Parameters.AddWithValue("$summary", (object?)article.Summary ?? DBNull.Value);
         command.Parameters.AddWithValue("$content", (object?)article.Content ?? DBNull.Value);
+        command.Parameters.AddWithValue("$thumbnailUrl", (object?)article.ThumbnailUrl ?? DBNull.Value);
         command.Parameters.AddWithValue("$feedId", article.FeedId);
         command.Parameters.AddWithValue("$tenantId", article.TenantId);
 
@@ -184,7 +216,7 @@ public class SqliteStore : IFeedStore, IArticleStore
 
         var command = connection.CreateCommand();
         command.CommandText = @"
-            SELECT Id, GUID, Title, Link, PublishedAt, Author, Summary, Content, FeedId, TenantId
+            SELECT Id, GUID, Title, Link, PublishedAt, Author, Summary, Content, ThumbnailUrl, FeedId, TenantId
             FROM Articles
             WHERE TenantId = $tenantId
             ORDER BY PublishedAt DESC;";
@@ -204,8 +236,9 @@ public class SqliteStore : IFeedStore, IArticleStore
                 Author = reader.IsDBNull(5) ? null : reader.GetString(5),
                 Summary = reader.IsDBNull(6) ? null : reader.GetString(6),
                 Content = reader.IsDBNull(7) ? null : reader.GetString(7),
-                FeedId = reader.GetString(8),
-                TenantId = reader.GetString(9)
+                ThumbnailUrl = reader.IsDBNull(8) ? null : reader.GetString(8),
+                FeedId = reader.GetString(9),
+                TenantId = reader.GetString(10)
             });
         }
 
